@@ -7,7 +7,7 @@ on:
       - "v*"
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build-pico2w:
@@ -32,10 +32,12 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Clone CircuitPython blehid base and apply Pico 2 W patch
+      - name: Clone CircuitPython blehid base (pinned commit) and apply Pico 2 W patch
         run: |
-          git clone --branch blehid --single-branch --depth 1 https://github.com/ed-ong/circuitpython.git /tmp/circuitpython
+          git clone --branch blehid --single-branch https://github.com/ed-ong/circuitpython.git /tmp/circuitpython
           cd /tmp/circuitpython
+          git checkout --detach bef9ae26c8851c2954ccbc73630478f1075db988
+          git apply --check "$GITHUB_WORKSPACE/firmware/patches/pico2w-blehid.patch"
           git apply "$GITHUB_WORKSPACE/firmware/patches/pico2w-blehid.patch"
           git tag -f "10.3.1-blehid-pico2w"
 
@@ -51,16 +53,10 @@ jobs:
           git submodule update --init --filter=blob:none tools/uf2 tools/huffman
           git -C ports/raspberrypi/sdk submodule update --init --filter=blob:none lib/btstack
 
-      - name: Build mpy-cross and raspberry_pi_pico2_w firmware.uf2
+      - name: Build and verify raspberry_pi_pico2_w firmware.uf2
         run: |
           cd /tmp/circuitpython
           make -C mpy-cross -j"$(nproc)"
           make -C ports/raspberrypi BOARD=raspberry_pi_pico2_w -j"$(nproc)"
-          cp ports/raspberrypi/build-raspberry_pi_pico2_w/firmware.uf2 "$GITHUB_WORKSPACE/circuitpython-pico2w-blehid.uf2"
-          sha256sum "$GITHUB_WORKSPACE/circuitpython-pico2w-blehid.uf2"
-
-      - name: Upload firmware artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: circuitpython-pico2w-blehid-uf2
-          path: circuitpython-pico2w-blehid.uf2
+          ls -lh ports/raspberrypi/build-raspberry_pi_pico2_w/firmware.uf2
+          sha256sum ports/raspberrypi/build-raspberry_pi_pico2_w/firmware.uf2
