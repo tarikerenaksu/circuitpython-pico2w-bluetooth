@@ -3,6 +3,7 @@
 """Bluetooth LE Mouse demo: smooth square, scroll, and click."""
 
 import time
+
 from pico_ble import PicoBluetooth
 
 bt = PicoBluetooth(name="Pico 2 W Mouse", debug=True)

@@ -3,6 +3,7 @@
 """High-level Bluetooth LE Keyboard interface for Raspberry Pi Pico W / Pico 2 W."""
 
 import time
+
 from .keycode import Keycode
 
 try:

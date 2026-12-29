@@ -3,7 +3,8 @@
 """Bluetooth LE Consumer Control (Media Keys) demo: volume & playback control."""
 
 import time
-from pico_ble import PicoBluetooth, ConsumerControlCode
+
+from pico_ble import ConsumerControlCode, PicoBluetooth
 
 bt = PicoBluetooth(name="Pico 2 W Media", debug=True)
 print("Waiting for Bluetooth connection...")

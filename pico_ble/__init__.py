@@ -11,10 +11,10 @@ except ImportError as exc:
         "Native 'blehid' module not found. Flash the Pico 2 W BLEHID CircuitPython UF2 firmware first."
     ) from exc
 
+from .consumer_control import BLEConsumerControl, ConsumerControlCode
+from .keyboard import BLEKeyboard
 from .keycode import Keycode
 from .mouse import BLEMouse
-from .keyboard import BLEKeyboard
-from .consumer_control import BLEConsumerControl, ConsumerControlCode
 
 __version__ = "1.1.0"
 __all__ = [

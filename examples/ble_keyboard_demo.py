@@ -3,7 +3,8 @@
 """Bluetooth LE Keyboard demo: typing text and keyboard shortcuts."""
 
 import time
-from pico_ble import PicoBluetooth, Keycode
+
+from pico_ble import Keycode, PicoBluetooth
 
 # Use layout="tr" if your host uses Turkish-Q, or layout="us" for US QWERTY
 bt = PicoBluetooth(name="Pico 2 W KB", layout="us", debug=True)

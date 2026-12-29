@@ -3,6 +3,7 @@
 """Bluetooth LE Mouse Jiggler: gently nudges cursor every 30 seconds."""
 
 import time
+
 from pico_ble import PicoBluetooth
 
 bt = PicoBluetooth(name="Pico 2 W Jiggler")

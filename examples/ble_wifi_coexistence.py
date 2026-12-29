@@ -4,7 +4,9 @@
 
 import os
 import time
+
 import wifi
+
 from pico_ble import PicoBluetooth
 
 bt = PicoBluetooth(name="Pico 2 W Dual", debug=True)

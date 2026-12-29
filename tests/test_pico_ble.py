@@ -4,6 +4,7 @@
 
 import sys
 import types
+
 import pytest
 
 
@@ -138,7 +139,7 @@ def test_mouse_move_smooth_scroll_and_clicks():
 
 
 def test_keyboard_us_and_turkish_layouts():
-    from pico_ble import PicoBluetooth, Keycode
+    from pico_ble import Keycode, PicoBluetooth
 
     bt_us = PicoBluetooth(name="KB US", layout="us")
     bt_us.keyboard.write("Hi!\n", delay=0)
@@ -162,7 +163,7 @@ def test_keyboard_us_and_turkish_layouts():
 
 
 def test_consumer_control_media_keys():
-    from pico_ble import PicoBluetooth, ConsumerControlCode
+    from pico_ble import ConsumerControlCode, PicoBluetooth
 
     bt = PicoBluetooth(name="Media Test")
     assert bt.media is bt.consumer_control
