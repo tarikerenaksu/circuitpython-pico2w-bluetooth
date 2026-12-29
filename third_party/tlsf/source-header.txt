@@ -1,0 +1,7 @@
+/*
+ * SPDX-FileCopyrightText: 2006-2016 Matthew Conte
+ *
+ * SPDX-License-Identifier: BSD-3-Clause
+ */
+
+Source: https://github.com/espressif/tlsf/blob/ea82911f4c7180f351bb17491b6bcb450e7ad812/tlsf.h

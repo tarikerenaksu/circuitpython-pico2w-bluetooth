@@ -1,107 +1,63 @@
-# CircuitPython Pico 2 W Bluetooth (`pico_ble`)
+# BLE HID for Raspberry Pi Pico 2 W
 
-[![CI](https://github.com/tarikerenaksu/circuitpython-pico2w-bluetooth/actions/workflows/ci.yml/badge.svg)](https://github.com/tarikerenaksu/circuitpython-pico2w-bluetooth/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/tarikerenaksu/circuitpython-pico2w-bluetooth)](https://github.com/tarikerenaksu/circuitpython-pico2w-bluetooth/releases/latest)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+Use a Pico 2 W as a Bluetooth LE mouse, keyboard or media controller. This experimental CircuitPython 10.3.1 port builds on [@ed-ong’s blehid implementation](https://github.com/ed-ong/circuitpython/tree/blehid). The Python library requires a custom firmware build with the native `blehid` module.
 
-Custom **CircuitPython 10.3.1** `.uf2` firmware and zero-dependency high-level Python library (`pico_ble`) adding **Bluetooth LE HID (Mouse + Keyboard + Media Keys)** support to the **Raspberry Pi Pico 2 W (RP2350)**.
+> [!IMPORTANT]
+> **Back up your entire CIRCUITPY drive before flashing.** The flash layout changes. Installing this build or returning to stock firmware can erase your files.
 
-> Upstream CircuitPython does not yet include native Bluetooth support for the Raspberry Pi Pico W / Pico 2 W (CYW43439) ([adafruit/circuitpython#7693](https://github.com/adafruit/circuitpython/issues/7693)). This repository provides a reproducible Pico 2 W firmware build using the Pico SDK's **BTstack** + CYW43 Bluetooth driver along with a clean, tested Python API.
+> **Distribution update.** Prebuilt UF2 release assets have been withdrawn pending a review of [third-party terms](THIRD_PARTY.md). Use the source patch and Python library below. Older tagged documentation may still refer to a firmware download.
 
----
+## Scope and verification
 
-## Features
+This build supports one BLE HID host at a time. It has no general-purpose `_bleio` API, custom GATT services or BLE scanning. The board configuration disables `CIRCUITPY_BLEIO_HCI` and retains `wifi`, `ulab`, `synthio`, `audiomp3` and `usb_hid`. It reserves 1792 KiB for firmware, 4 KiB for NVM and 8 KiB for bonds, leaving about 2.22 MiB on CIRCUITPY.
 
-- **Custom CircuitPython 10.3.1 UF2 for Raspberry Pi Pico 2 W (RP2350, 4 MB Flash)**
-  - All standard CircuitPython modules remain intact (`wifi`, `ulab`, `synthio`, `audiomp3`, `usb_hid`, etc. — nothing stripped).
-  - Flash layout: `1792 KB` Firmware + `4 KB` NVM + `8 KB` Bluetooth bond storage + `~2.22 MB` `CIRCUITPY` drive.
-- **Composite Bluetooth LE HID Device (HOGP, 3 Report IDs):**
-  - **Mouse (`BLEMouse`):** Relative movement, smooth interpolated moves (`smooth_move`), 5 buttons (Left/Right/Middle/Back/Forward), click, double-click, drag-and-drop (`drag`), and scroll wheel.
-  - **Keyboard (`BLEKeyboard`):** 6-key rollover + modifiers, `adafruit_hid.keycode.Keycode`-compatible keycodes, plus text typing with **US QWERTY (`layout="us"`)** and **Turkish-Q (`layout="tr"`)** layouts.
-  - **Media Keys (`BLEConsumerControl`):** Volume Up/Down/Mute, Play/Pause, Next/Previous Track, Stop, Brightness Up/Down, and browser navigation (`ConsumerControlCode`).
-- **Persistent Bonding:** Stores up to 16 paired hosts in a dedicated 8 KB BTstack TLV flash region; connections survive `code.py` soft reloads and power cycles without re-pairing.
-- **Wi-Fi + Bluetooth Coexistence:** Runs Wi-Fi and BLE simultaneously on the CYW43439 radio.
-- **Reproducible CI/CD:** Automated `ruff` linting, `pytest` unit tests, and an automated Ubuntu ARM GCC firmware build workflow.
+On a Pico 2 W with a Samsung Galaxy S23 FE running Android 16, I tested mouse movement, scrolling, keyboard reports, volume up/down and reconnection with an existing bond after reloads and an MCU reset. I also observed mouse events during a Wi-Fi scan. Playback controls, sustained Wi-Fi traffic and other host platforms need separate tests on this board. The original Pico W project reports its own Windows results.
 
----
+I used AI to generate my code changes and the Python wrapper. Hardware tests covered the cases above. Reviews and independent tests are welcome.
 
-## Scope & Limitations (`blehid` vs `_bleio`)
+## Build the firmware
 
-- This firmware provides a dedicated **Bluetooth LE HID (HOGP)** peripheral module (`blehid`) — it is **not** a general-purpose `_bleio` implementation (no BLE scanning, arbitrary custom GATT services, or Nordic UART Service).
-- Single active host connection at a time (up to 16 bonded hosts remembered in flash).
-- Report-protocol mode only (does not work inside PC BIOS/UEFI boot menus).
+Use the v1.1.0 patch in this checkout or download the matching patch and library from [Releases](https://github.com/tarikerenaksu/circuitpython-pico2w-bluetooth/releases/tag/v1.1.0). The following commands assume Linux or WSL, Git, Python 3.12 in a virtual environment, GNU Make, a host C/C++ compiler, CMake, gettext and Arm GNU Toolchain 14.2.
 
----
-
-## Host OS Compatibility Matrix
-
-| Host OS | Status | Notes |
-|---|---|---|
-| **Android** | ✅ Verified (Samsung Galaxy S23 FE) | Encrypted 128-bit AES LE HOGP (`BTA_HH_OK`), `11.25–15 ms` interval; mouse, scroll, keyboard, and media keys supported. |
-| **Windows 11** | ✅ Supported (BTstack HOGP) | Just Works pairing; firmware auto-recovers if Windows delays subscribing to HID input reports on first pairing (~30 s). |
-| **Linux (BlueZ)** | 🟡 Expected (Standard HOGP) | Standard BLE HID over GATT via BlueZ; not yet hardware-verified on Pico 2 W. |
-| **macOS / iOS** | 🟡 Expected (Standard HOGP) | Standard BLE HID over GATT. macOS caches GATT attributes aggressively — forget and re-pair after upgrading firmware (e.g. v1.0.0 → v1.1.0). |
-
----
-
-## Installation
-
-### 1. Download & Flash the Firmware
-1. Download `circuitpython-pico2w-blehid.uf2` from the **[Latest GitHub Release](https://github.com/tarikerenaksu/circuitpython-pico2w-bluetooth/releases/latest)**.
-2. Hold the **BOOTSEL** button on your Pico 2 W while plugging it into your computer via USB.
-3. Copy `circuitpython-pico2w-blehid.uf2` onto the **`RP2350`** drive.
-4. The board will reboot and mount the **`CIRCUITPY`** drive.
-
-> **Warning:** Flashing from stock CircuitPython/MicroPython changes the flash layout and reformats `CIRCUITPY`. Back up your files first.
-> **Upgrading from v1.0.0 to v1.1.0:** v1.1.0 adds Report ID 3 (Consumer Control / Media Keys) to the GATT database. Remove/forget the old pairing on your host OS and re-pair so the host discovers the new media key report.
-
-### 2. Install the `pico_ble` Library
-Download `pico_ble-v*.zip` from the Release (or copy `pico_ble/` from this repo) into `CIRCUITPY/lib/pico_ble`:
-
-```text
-CIRCUITPY/
-├── code.py
-└── lib/
-    └── pico_ble/
-        ├── __init__.py
-        ├── mouse.py
-        ├── keyboard.py
-        ├── keycode.py
-        └── consumer_control.py
+```bash
+git clone https://github.com/tarikerenaksu/circuitpython-pico2w-bluetooth.git
+PATCH="$PWD/circuitpython-pico2w-bluetooth/firmware/patches/pico2w-blehid.patch"
+git clone --single-branch --branch blehid https://github.com/ed-ong/circuitpython.git
+cd circuitpython
+git checkout --detach bef9ae26c8851c2954ccbc73630478f1075db988
+git apply --check "$PATCH"
+git apply "$PATCH"
+python -m pip install -r requirements-dev.txt pycryptodomex
+python tools/ci_fetch_deps.py raspberrypi
+git submodule update --init tools/uf2 tools/huffman
+git -C ports/raspberrypi/sdk submodule update --init lib/btstack
+make -C mpy-cross -j"$(nproc)"
+make -C ports/raspberrypi BOARD=raspberry_pi_pico2_w -j"$(nproc)"
 ```
 
----
+## Install and pair
 
-## Quick Start
+1. After backing up, hold BOOTSEL while connecting the Pico 2 W over USB. Copy `ports/raspberrypi/build-raspberry_pi_pico2_w/firmware.uf2` onto the RP2350 drive.
+2. Wait for CIRCUITPY. Extract the Python ZIP on your computer and copy the inner `pico_ble` directory to `CIRCUITPY/lib/`. Check that `CIRCUITPY/lib/pico_ble/__init__.py` exists.
+3. Save the example below as `CIRCUITPY/code.py`. Pair with **Pico 2 W HID** in your device’s Bluetooth settings. If upgrading from v1.0.0, forget the previous pairing and pair again to refresh the media key report.
+4. The pointer moves right and back once. If the example times out, check Bluetooth settings and reload the script. Other examples send real keystrokes or change volume, so prepare a safe input target first.
 
 ```python
+from pico_ble import PicoBluetooth
 import time
-from pico_ble import PicoBluetooth, Keycode, ConsumerControlCode
 
-# Start Bluetooth LE advertising
-bt = PicoBluetooth(name="Pico 2 W HID", layout="us", debug=True)
-
-print("Waiting for Bluetooth connection...")
-bt.wait_for_connection()
-print("Connected!")
-
-time.sleep(1)
-
-# Mouse: smooth move, scroll, and click
-bt.mouse.smooth_move(100, 0, steps=10)
-bt.mouse.scroll(-3)
-bt.mouse.click(bt.mouse.LEFT_BUTTON)
-
-# Keyboard: type text and send shortcut
-bt.keyboard.write("Hello from Pico 2 W!")
-bt.keyboard.send(Keycode.ENTER)
-
-# Media keys: volume up & play/pause
-bt.media.send(ConsumerControlCode.VOLUME_INCREMENT)
-bt.media.send(ConsumerControlCode.PLAY_PAUSE)
+bt = PicoBluetooth(name="Pico 2 W HID")
+print("Pair with Pico 2 W HID in Bluetooth settings.")
+if bt.wait_for_connection(timeout=60):
+    print("Connected. Moving the pointer in 2 seconds.")
+    time.sleep(2)
+    bt.mouse.smooth_move(60, 0, steps=6, delay=0.03)
+    time.sleep(0.5)
+    bt.mouse.smooth_move(-60, 0, steps=6, delay=0.03)
+    print("Done.")
+else:
+    print("No connection after 60 seconds. Check pairing and retry.")
 ```
-
----
 
 ## API Reference
 
@@ -160,24 +116,6 @@ pytest -v
 
 ---
 
-## Building Firmware from Source
+## License
 
-You can trigger the **Build Pico 2 W UF2 Firmware** GitHub Actions workflow directly in the Actions tab, or build locally on Linux/WSL using Arm GNU Toolchain 14.2+:
-
-```bash
-git clone -b blehid https://github.com/ed-ong/circuitpython.git
-cd circuitpython
-git apply /path/to/pico2w-blehid.patch
-pip install -r requirements-dev.txt pycryptodomex
-make -C ports/raspberrypi fetch-port-submodules
-git -C ports/raspberrypi/sdk submodule update --init lib/btstack
-make -C mpy-cross
-make -C ports/raspberrypi BOARD=raspberry_pi_pico2_w -j$(nproc)
-```
-
----
-
-## Credits & License
-- The `pico_ble` Python library, examples, and tests are released under the **MIT License**.
-- The underlying native `blehid` C/BTstack integration is based on [ed-ong/circuitpython](https://github.com/ed-ong/circuitpython/tree/blehid).
-- **BTstack** in the prebuilt UF2 firmware is licensed for use on Raspberry Pi RP2040/RP2350 hardware under Raspberry Pi Ltd.'s agreement with BlueKitchen.
+See [LICENSE](LICENSE) for original contributions and [THIRD_PARTY.md](THIRD_PARTY.md) for upstream code, radio firmware and other dependencies.
