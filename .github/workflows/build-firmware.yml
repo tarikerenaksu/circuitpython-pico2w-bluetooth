@@ -1,0 +1,66 @@
+name: Build Pico 2 W UF2 Firmware
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build-pico2w:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential cmake gettext ninja-build pkg-config wget xz-utils
+
+      - name: Install Arm GNU Toolchain 14.2.rel1
+        run: |
+          wget -q https://developer.arm.com/-/media/Files/downloads/gnu/14.2.rel1/binrel/arm-gnu-toolchain-14.2.rel1-x86_64-arm-none-eabi.tar.xz
+          tar -xf arm-gnu-toolchain-14.2.rel1-x86_64-arm-none-eabi.tar.xz -C /tmp
+          echo "/tmp/arm-gnu-toolchain-14.2.rel1-x86_64-arm-none-eabi/bin" >> "$GITHUB_PATH"
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Clone CircuitPython blehid base and apply Pico 2 W patch
+        run: |
+          git clone --branch blehid --single-branch --depth 1 https://github.com/ed-ong/circuitpython.git /tmp/circuitpython
+          cd /tmp/circuitpython
+          git apply "$GITHUB_WORKSPACE/firmware/patches/pico2w-blehid.patch"
+          git tag -f "10.3.1-blehid-pico2w"
+
+      - name: Install CircuitPython Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r /tmp/circuitpython/requirements-dev.txt pycryptodomex
+
+      - name: Fetch Raspberry Pi port and BTstack submodules
+        run: |
+          cd /tmp/circuitpython
+          python tools/ci_fetch_deps.py raspberrypi
+          git submodule update --init --filter=blob:none tools/uf2 tools/huffman
+          git -C ports/raspberrypi/sdk submodule update --init --filter=blob:none lib/btstack
+
+      - name: Build mpy-cross and raspberry_pi_pico2_w firmware.uf2
+        run: |
+          cd /tmp/circuitpython
+          make -C mpy-cross -j"$(nproc)"
+          make -C ports/raspberrypi BOARD=raspberry_pi_pico2_w -j"$(nproc)"
+          cp ports/raspberrypi/build-raspberry_pi_pico2_w/firmware.uf2 "$GITHUB_WORKSPACE/circuitpython-pico2w-blehid.uf2"
+          sha256sum "$GITHUB_WORKSPACE/circuitpython-pico2w-blehid.uf2"
+
+      - name: Upload firmware artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: circuitpython-pico2w-blehid-uf2
+          path: circuitpython-pico2w-blehid.uf2

@@ -12,11 +12,8 @@ bt.wait_for_connection()
 print("Connected! Open a text editor — typing in 3 seconds...")
 time.sleep(3)
 
-bt.keyboard.write("Hello from Raspberry Pi Pico 2 W over Bluetooth LE!\n")
-time.sleep(0.5)
-
-# Example shortcut: Ctrl+A (Select All)
-# bt.keyboard.send(Keycode.CONTROL, Keycode.A)
+bt.keyboard.write("Hello from Raspberry Pi Pico 2 W over Bluetooth LE!")
+bt.keyboard.send(Keycode.ENTER)
 
 print("Done!")
 while True:

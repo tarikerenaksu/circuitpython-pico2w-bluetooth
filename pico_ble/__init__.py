@@ -14,9 +14,18 @@ except ImportError as exc:
 from .keycode import Keycode
 from .mouse import BLEMouse
 from .keyboard import BLEKeyboard
+from .consumer_control import BLEConsumerControl, ConsumerControlCode
 
-__version__ = "1.0.0"
-__all__ = ["PicoBluetooth", "BLEMouse", "BLEKeyboard", "Keycode", "crash_info"]
+__version__ = "1.1.0"
+__all__ = [
+    "PicoBluetooth",
+    "BLEMouse",
+    "BLEKeyboard",
+    "BLEConsumerControl",
+    "Keycode",
+    "ConsumerControlCode",
+    "crash_info",
+]
 
 
 def crash_info():
@@ -25,12 +34,14 @@ def crash_info():
 
 
 class PicoBluetooth:
-    """Unified Bluetooth LE HID controller exposing both ``mouse`` and ``keyboard``."""
+    """Unified Bluetooth LE HID controller exposing ``mouse``, ``keyboard``, and ``media``."""
 
     def __init__(self, name="Pico 2 W HID", *, layout="us", debug=False):
         self._hid = _blehid.BLEHID(name=name, debug=debug)
         self.mouse = BLEMouse(self._hid)
         self.keyboard = BLEKeyboard(self._hid, layout=layout)
+        self.media = BLEConsumerControl(self._hid)
+        self.consumer_control = self.media
 
     @property
     def hid(self):
